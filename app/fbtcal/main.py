@@ -361,6 +361,10 @@ class Calibrator:
             self.why_not = "standing"
             return False
         self.cal, self.eye, self.facing_in_head = cal, eye, facing_head
+        feet = [trackers_real[s][0] for s, r in roles.items() if r != "waist"]
+        if len(feet) == 2:
+            gap = np.hypot(*(feet[0] - feet[1])[[0, 2]]) * 100
+            log(f"her feet {gap:.0f} cm apart; held {self.settings["stance_cm"]} cm apart for «{getattr(self, 'avatar', None)}»")
         self.save()
         self.push_slots()
         cm = eye / VRC_EYE_RATIO * 100
@@ -662,6 +666,17 @@ class Window(QWidget):
         self.info.setWordWrap(True)
         lay.addWidget(self.info)
 
+        # the avatar's legs after VRChat's calibration: no way to read an avatar's own foot distance, so
+        # she corrects it per avatar by eye (2026-11-21: legs spread apart after the cleanup took this out)
+        row = QHBoxLayout()
+        closer = QPushButton(tr("feet_closer"))
+        closer.clicked.connect(lambda: self.feet("closer"))
+        wider = QPushButton(tr("feet_wider"))
+        wider.clicked.connect(lambda: self.feet("wider"))
+        row.addWidget(closer)
+        row.addWidget(wider)
+        lay.addLayout(row)
+
         # updates: pick any published version (newer or older), or let it update by itself
         self.updates = Updates(cal)
         row = QHBoxLayout()
@@ -693,6 +708,14 @@ class Window(QWidget):
                 self.cal.override = None
             self.cal.push_slots()
             log("our calibration " + ("ON" if value else "OFF (trackers pass through)"))
+
+    def feet(self, way):
+        """Avatar legs apart → hold the trackers wider apart during VRChat's calibration (VRChat then keeps
+        the avatar's feet closer to the trackers), and the other way round. Needs a new VRChat calibration."""
+        cm = max(0, min(50, self.cal.settings["stance_cm"] + (2 if way == "closer" else -2)))
+        self.cal.set_stance(cm)
+        log(f"feet for «{self.cal.avatar}»: {way}, held {cm} cm apart in VRChat's calibration")
+        self.cal.say(tr("feet_note", n=cm), 20.0)
 
     def install_chosen(self):
         rel = self.versions.currentData()
@@ -733,6 +756,7 @@ class Window(QWidget):
         mount = c.waist_mount()
         if mount:
             lines.append(tr("waist_place", place=B.place_name(mount[0])))
+        lines.append(tr("feet_now", n=int(c.settings["stance_cm"])))
         if c.override:
             lines.append(tr("frozen", s=max(0, int(c.override_until - time.monotonic()))))
         self.info.setText("\n".join(lines))
@@ -753,6 +777,8 @@ def handle_watch_commands(cal, win):
             win.enabled.setChecked(not win.enabled.isChecked())
         elif cmd[:2] == ["toggle", "dots"]:
             win.dots.setChecked(not win.dots.isChecked())
+        elif cmd[:1] == ["feet"] and len(cmd) == 2 and cmd[1] in ("closer", "wider"):
+            win.feet(cmd[1])
         elif cmd[:1] == ["show"]:
             bring_up(win)
 

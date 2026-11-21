@@ -31,6 +31,10 @@ S = {
                     "Set Real height to {real} cm in VRChat (Settings → Tracking & IK).",
                     "⚠️ VRChat думає, що твій зріст {vrc} см, а за Т-позою ≈{real} см. "
                     "Постав {real} см у VRChat (Налаштування → Tracking & IK → Real height)."),
+    "feet_closer": ("Avatar legs closer", "Ноги аватара ближче"),
+    "feet_wider": ("Avatar legs wider", "Ноги аватара ширше"),
+    "feet_now": ("Feet setting for this avatar: {n}", "Ноги для цього аватара: {n}"),
+    "feet_note": ("Feet: {n}. Calibrate in VRChat again", "Ноги: {n}. Відкалібруйся у VRChat ще раз"),
     "tray_open": ("Open", "Відкрити"),
     "tray_quit": ("Quit", "Вийти"),
     "waist": ("Waist", "Пояс"),
