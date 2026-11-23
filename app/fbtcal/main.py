@@ -223,6 +223,9 @@ class Calibrator:
     def connected(self):
         return bool(self.vr) or self.monado_on
 
+    def vrserver_running(self):
+        return subprocess.run(["pgrep", "-x", "vrserver"], capture_output=True).returncode == 0
+
     def monado_service_running(self):
         now = time.monotonic()
         if now - self.last_monado_check > 2:
@@ -273,7 +276,9 @@ class Calibrator:
 
     def tick(self):
         self.shm.heartbeat()
-        if self.vr is None and self.monado_service_running():
+        # SteamVR wins when its vrserver runs: Steam's OpenXR probe wakes monado-service even during a
+        # SteamVR session, and attaching to that idle Monado left the calibrator blind (2026-11-23)
+        if self.vr is None and not self.vrserver_running() and self.monado_service_running():
             self.tick_monado()
             return
         if self.monado_on:
@@ -768,9 +773,15 @@ def handle_watch_commands(cal, win):
         return
     for path in sorted(COMMANDS.iterdir()):
         try:
+            # a press made while the app was not running is old news: running it later flipped switches
+            # nobody was looking at (2026-11-23: "our calibration" came back OFF after a start)
+            stale = time.time() - path.stat().st_mtime > 15
             cmd = path.read_text().split()
             path.unlink()
         except OSError:
+            continue
+        if stale:
+            log(f"watch command ignored (too old): {' '.join(cmd)}")
             continue
         log(f"watch command: {' '.join(cmd)}")
         if cmd[:2] == ["toggle", "enabled"]:
