@@ -210,3 +210,33 @@ def test_a_tracker_switched_off_is_named(monkeypatch):
     del c.last_real["L"]                                  # then the left foot tracker goes off
     c.start_override("VRChat calibration")
     assert c.override is None and said and "Ліва нога" in said[-1]
+
+
+def test_wayvr_floor_fix_is_used_so_her_height_and_overrides_are_right():
+    """2026-11-26: the bridge's raw floor was 24 cm off (base stations re-solved, fixed with WayVR's
+    «fix floor» = Monado stage offset). Measured in raw space she was 196 cm and the body broke."""
+    from conftest import FakeStage
+    q = np.array([1.0, 0, 0, 0])
+    up = np.array([0.0, 0.24, 0.0])
+
+    class FakeDevices:
+        def alive(self):
+            return True
+
+        def read(self):
+            return [{"serial": "H", "kind": shm.HMD, "pos": np.array([0.0, 1.56, 0.0]) + up, "rot": q},
+                    {"serial": "L", "kind": shm.TRACKER, "pos": np.array([-0.06, 0.08, 0.0]) + up, "rot": q}]
+
+    FakeStage.value = (up, q)
+    try:
+        c = m.Calibrator.__new__(m.Calibrator)
+        c.monado, c.monado_on, c.world_fix, c.cal = FakeDevices(), True, {}, {}
+        c.stage, c.stage_logged, c.override = FakeStage(), (np.zeros(3), q), None
+        c.std_from_raw = (np.zeros(3), q)
+        c.tick_monado()
+        assert abs(c.last_head[0][1] - 1.56) < 1e-6          # her real eye height, as VRChat sees it
+        assert abs(c.last_real["L"][0][1] - 0.08) < 1e-6     # the foot is on the floor
+        raw = b.compose(b.inverse(c.std_from_raw), (np.array([0.0, 0.1, 0.0]), q))
+        assert abs(raw[0][1] - 0.34) < 1e-6                  # overrides go back into raw space
+    finally:
+        FakeStage.value = (np.zeros(3), q)

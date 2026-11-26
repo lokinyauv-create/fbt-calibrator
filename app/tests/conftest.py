@@ -3,6 +3,17 @@
 import pytest
 
 from fbtcal import main as m
+from fbtcal.stage import IDENTITY
+
+
+class FakeStage:
+    value = IDENTITY
+
+    def offset(self):
+        return FakeStage.value
+
+    def close(self):
+        pass
 
 
 @pytest.fixture(autouse=True)
@@ -14,4 +25,6 @@ def private_files(tmp_path, monkeypatch):
         if hasattr(m, name):
             monkeypatch.setattr(m, name, tmp_path / name.lower())
     monkeypatch.setattr(m, "play", lambda *_: None)
+    # never read the real Monado's floor offset in tests
+    monkeypatch.setattr(m, "StageOffset", FakeStage)
     yield

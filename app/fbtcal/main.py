@@ -20,6 +20,7 @@ from PySide6.QtGui import QAction, QColor, QIcon, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QHBoxLayout, QLabel, QMenu, QMessageBox, QPushButton,
                                QSystemTrayIcon, QVBoxLayout, QWidget)
 
+from .stage import StageOffset
 from . import body as B
 from . import update
 from .i18n import tr
@@ -134,6 +135,8 @@ class Calibrator:
         self.last_vr_try = 0.0
         self.vrserver_quitting = False  # set on SteamVR quit until its vrserver has exited
         self.std_from_raw = None
+        self.stage = StageOffset()
+        self.stage_logged = NO_FIX
         self.world_fix = {}  # serial -> what other drivers do to it after ours, see body_pose
         self.vrc_eye = None  # eye height VRChat uses (from its log), see follow_head
         self.avatar = None  # VRChat avatar name we wear now (from its log), see set_avatar
@@ -245,13 +248,22 @@ class Calibrator:
             self.monado_on = alive
             self.std_from_raw = NO_FIX if alive else None
             self.world_fix = {}
+            if not alive:
+                self.stage.close()
             log("connected to Monado" if alive else "Monado closed")
         if not alive:
             return
+        # the bridge's poses are raw; VRChat sees them after Monado's stage offset (WayVR «fix floor»):
+        # measure her in that space, and put frozen overrides back into raw space (follow_head)
+        stage = self.stage.offset()
+        if np.linalg.norm(stage[0] - self.stage_logged[0]) > 0.01 or abs(abs(float(stage[1] @ self.stage_logged[1])) - 1) > 1e-4:
+            log("floor/centre offset from WayVR: %+.3f %+.3f %+.3f m" % tuple(stage[0]))
+            self.stage_logged = stage
+        self.std_from_raw = B.inverse(stage)
         head = left = right = None
         trackers_real, final = {}, {}
         for d in self.monado.read():
-            p = (d["pos"], d["rot"])
+            p = B.compose(self.std_from_raw, (d["pos"], d["rot"]))
             if d["kind"] == HMD:
                 head = p
             elif d["kind"] == LEFT:
