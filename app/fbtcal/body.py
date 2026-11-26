@@ -238,14 +238,20 @@ def standing_ok(head, trackers, roles):
     if not 1.15 < eye < 2.05:
         return False, f"head at {eye:.2f} m, not standing"
     n = neck(head)
+    waist_y = next((float(trackers[s][0][1]) for s, r in roles.items() if r == "waist"), None)
     for serial, role in roles.items():
         p = np.asarray(trackers[serial][0], float)
         if np.hypot(p[0] - n[0], p[2] - n[2]) > 0.40:
             return False, f"{role} is {np.hypot(p[0] - n[0], p[2] - n[2]):.2f} m aside of the body axis"
         if role == "waist" and not 0.40 * eye < p[1] < 0.80 * eye:
             return False, f"waist tracker at {p[1]:.2f} m"
-        if role != "waist" and p[1] > 0.30:
-            return False, f"{role} tracker at {p[1]:.2f} m, foot not on the floor"
+        # A foot tracker may sit on top of the foot (~0.1 m) or slip up to the ankle/shin strap: anything below
+        # the knee (≈0.30·eye) is a standing foot. A fixed 0.30 m sent a strap slipped 1 cm too high back to the
+        # last (old) calibration every time and broke the body (2026-11-26).
+        if role != "waist" and p[1] > 0.28 * eye:
+            return False, f"{role} tracker at {p[1]:.2f} m (limit {0.28 * eye:.2f}), foot not on the floor"
+        if role != "waist" and waist_y is not None and waist_y - p[1] < 0.25 * eye:
+            return False, f"{role} tracker at {p[1]:.2f} m, only {waist_y - p[1]:.2f} m below the waist"
     return True, ""
 
 

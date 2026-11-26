@@ -81,3 +81,17 @@ def test_t_pose_facing_comes_from_the_hands_not_the_head():
 
 
 
+
+
+def test_foot_strap_slipped_up_the_shin_still_counts_as_standing():
+    # 2026-11-26: the left foot tracker read 0.31 m while she stood; the old fixed 0.30 m limit skipped
+    # every calibration and froze the trackers on an old one (broken body)
+    head = (np.array([0.0, 1.60, 0.0]), np.array([1.0, 0.0, 0.0, 0.0]))
+    n = b.neck(head)
+    def at(y, side):
+        return (np.array([n[0] + side, y, n[2]]), np.array([1.0, 0.0, 0.0, 0.0]))
+    roles = {"W": "waist", "L": "left_foot", "R": "right_foot"}
+    ok, why = b.standing_ok(head, {"W": at(0.95, 0.1), "L": at(0.31, -0.1), "R": at(0.10, 0.1)}, roles)
+    assert ok, why
+    ok, why = b.standing_ok(head, {"W": at(0.95, 0.1), "L": at(0.70, -0.1), "R": at(0.10, 0.1)}, roles)
+    assert not ok  # a knee up (sitting, kneeling) is not standing

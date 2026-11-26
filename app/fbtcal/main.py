@@ -362,7 +362,8 @@ class Calibrator:
         roles = {s: c["role"] for s, c in cal.items()}
         ok, why = B.standing_ok(head, trackers_real, roles)
         if not ok:
-            log(f"automatic calibration skipped: {why}")
+            heights = ", ".join(f"{r} {trackers_real[s][0][1]:.2f}" for s, r in roles.items())
+            log(f"automatic calibration skipped: {why} (eye {B.level_eye_y(head):.2f} m; {heights})")
             self.why_not = "standing"
             return False
         self.cal, self.eye, self.facing_in_head = cal, eye, facing_head
