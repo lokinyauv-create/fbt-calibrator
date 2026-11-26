@@ -46,7 +46,8 @@ done
 [ -n "$VRPATHREG" ] || { echo "SteamVR not found — install SteamVR first / спершу встанови SteamVR"; exit 1; }
 mkdir -p "$DRV"
 cp -r "$APP/driver/fbtcal/." "$DRV/"
-"$VRPATHREG" adddriver "$DRV" >/dev/null
+# only when not registered yet: vrpathreg can start SteamVR's monitor window, which crashes when SteamVR is off
+grep -qF "\"$DRV\"" "$HOME/.config/openvr/openvrpaths.vrpath" 2>/dev/null || "$VRPATHREG" adddriver "$DRV" >/dev/null
 
 say "Menu entry and autostart / Ярлик і автозапуск"
 mkdir -p "$HOME/.local/bin" "$HOME/.local/share/applications"
