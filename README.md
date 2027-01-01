@@ -8,7 +8,15 @@
 
 Full-body tracker calibration for **Linux** (SteamVR and Monado), inspired by [Standable](https://store.steampowered.com/app/2370570/). It does **not** guess a body from the headset: it straightens and calibrates the trackers you already wear.
 
-**New in 1.3.0 — fully automatic.** You only calibrate in VRChat; everything else happens by itself:
+**New in 1.4.0**
+
+- **Feet setting, per avatar:** if an avatar's legs end up too far apart or too close after calibrating, press *Avatar legs closer* or *Avatar legs wider* and calibrate in VRChat again. Each avatar keeps its own value. This setting is new and has had little testing.
+- **Monado:** the app follows the floor and centre you set in WayVR, so your height and body are measured correctly. Confirmed in VR.
+- **SteamVR wins** when it runs, so an idle Monado no longer takes over the app.
+- **Standing check:** feet are recognised up to knee height instead of a fixed 30 cm.
+- **Installer** registers the SteamVR driver only once.
+
+**Since 1.3.0 — fully automatic.** You only calibrate in VRChat; everything else happens by itself:
 
 - **Measured on the spot.** When VRChat's calibration starts and you stand straight, the app measures your **height** from the headset, finds which tracker is the waist and which are the feet, takes your **body's facing from your arms** (your head may look a little aside), and works out **where the waist tracker hangs** — front, side, back or anywhere between. The feet stay where you keep them.
 - **Nothing jumps.** The trackers are held in an ideal T-pose until VRChat lets go, built from the same numbers, so the avatar does not jump afterwards — whatever height VRChat thinks you are.

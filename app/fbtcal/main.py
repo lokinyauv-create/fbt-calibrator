@@ -382,7 +382,7 @@ class Calibrator:
         feet = [trackers_real[s][0] for s, r in roles.items() if r != "waist"]
         if len(feet) == 2:
             gap = np.hypot(*(feet[0] - feet[1])[[0, 2]]) * 100
-            log(f"her feet {gap:.0f} cm apart; held {self.settings["stance_cm"]} cm apart for «{getattr(self, 'avatar', None)}»")
+            log(f"her feet {gap:.0f} cm apart; held {self.settings['stance_cm']} cm apart for «{getattr(self, 'avatar', None)}»")
         self.save()
         self.push_slots()
         cm = eye / VRC_EYE_RATIO * 100
